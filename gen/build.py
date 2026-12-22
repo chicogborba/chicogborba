@@ -104,123 +104,59 @@ def grade(t, id_, passo=12, op=0.09):
     )
 
 
-# ── hero: nome e uma frase digitando ───────────────────────────
+# ── o cartão: uma imagem só, e ela inteira é o link pro site ───
+#
+# O Mac pisca, o nome, quatro assuntos e o botão. Nada mais: o resto está no
+# portfólio.
 
-FRASES = [
-    "explore --everything",
-    "rust, gpus, shaders, 3d on the web",
-    "computer vision on the edge",
-    "esp32 firmware + models on the board",
-]
-POR = 4.2  # segundos por frase
+GOSTO = ["computer vision", "ai", "retro games", "recomps"]
 
 
-def digitacao(t, x0, y, fs):
-    """Frases que se digitam e se apagam em ciclo (SMIL discreto)."""
-    cw = fs * 0.6  # Plex Mono: 600/1000 por caractere
-    total = POR * len(FRASES)
-    defs, textos = [], []
-    kt_c, x_c = [], []
-    for i, fr in enumerate(FRASES):
-        ini = i * POR / total
-        fim = (i + 1) * POR / total - 0.0001
-        kts, vs = (["0"], ["0"]) if ini == 0 else (["0", f"{ini:.4f}"], ["0", "0"])
-        kt_c.append(f"{ini:.4f}")
-        x_c.append(f"{x0:.1f}")
-        for k in range(1, len(fr) + 1):
-            tk = f"{ini + k * 0.045 / total:.4f}"
-            kts.append(tk)
-            vs.append(f"{k * cw:.1f}")
-            kt_c.append(tk)
-            x_c.append(f"{x0 + k * cw:.1f}")
-        kts.append(f"{fim:.4f}")
-        vs.append("0")
-        if fim < 1:
-            kts.append("1")
-            vs.append("0")
-        defs.append(
-            f'<clipPath id="c{i}"><rect x="{x0}" y="{y - fs - 2}" height="{fs + 8}" width="0">'
-            f'<animate attributeName="width" values="{";".join(vs)}" keyTimes="{";".join(kts)}" dur="{total}s" calcMode="discrete" repeatCount="indefinite"/></rect></clipPath>'
-        )
-        textos.append(f'<text x="{x0}" y="{y}" class="mono p" font-size="{fs}" clip-path="url(#c{i})">{fr}</text>')
-    kt_c[0] = "0"
-    cursor = (
-        f'<rect x="{x0}" y="{y - fs + 1}" width="{cw:.1f}" height="{fs + 2}" class="s blink">'
-        f'<animate attributeName="x" values="{";".join(x_c)}" keyTimes="{";".join(kt_c)}" dur="{total}s" calcMode="discrete" repeatCount="indefinite"/></rect>'
+def mac(t, x, y, p):
+    """O Mac feliz do boot do site, em pixels de lado p."""
+    r = lambda cx, cy, w, h, cor: f'<rect x="{x + cx * p}" y="{y + cy * p}" width="{w * p}" height="{h * p}" fill="{cor}"/>'
+    c, i = t["paper"], t["ink"]
+    return (
+        f'<g shape-rendering="crispEdges">{r(2, 0, 20, 28, c)}{r(1, 2, 22, 24, c)}{r(4, 3, 16, 13, i)}'
+        f'<g class="olhos">{r(8, 7, 2, 2, c)}{r(14, 7, 2, 2, c)}</g>'
+        f'{r(8, 12, 1, 1, c)}{r(9, 13, 6, 1, c)}{r(15, 12, 1, 1, c)}{r(8, 21, 9, 2, i)}{r(4, 21, 2, 2, t["signal"])}</g>'
     )
-    return "".join(defs), "".join(textos) + cursor
 
 
-def hero():
-    H = 300
-
-    def corpo(t):
-        fs = 15
-        defs, linha = digitacao(t, 40 + fs * 0.6 * 2, 228, fs)
-        css = """
-.sobe{animation:sobe 1s cubic-bezier(.2,.7,.1,1) both}
-.sobe2{animation-delay:.12s}
-@keyframes sobe{from{transform:translateY(100px)}}
-.aparece{animation:aparece .8s ease-out .5s both}
-@keyframes aparece{from{opacity:0}}
-.risca{stroke-dasharray:800;animation:risca 1.4s cubic-bezier(.65,0,.2,1) .2s both}
-@keyframes risca{from{stroke-dashoffset:800}}
-"""
-        corpo = f"""
-<defs>{grade(t, "g")}<clipPath id="nome"><rect x="0" y="70" width="{W}" height="110"/></clipPath>{defs}</defs>
-<rect width="{W}" height="{H}" fill="{t['ink']}"/>
-<rect width="{W}" height="{H}" fill="url(#g)"/>
-<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" fill="none" stroke="{t['paper']}" stroke-opacity=".12"/>
-{cantos(14, 14, W - 28, H - 28, t)}
-<rect x="40" y="37" width="7" height="7" class="s"/>
-<text x="56" y="45" class="anno p" fill-opacity=".6">~/francisco-borba</text>
-<text x="{W - 40}" y="45" class="anno p" fill-opacity=".45" text-anchor="end">porto alegre, br · remote</text>
-<g clip-path="url(#nome)">
-<text x="37" y="166" class="cond p sobe" font-size="92" letter-spacing="-.5">FRANCISCO <tspan fill="none" stroke="{t['paper']}" stroke-width="1.3">BORBA</tspan></text>
-</g>
-<path d="M40 186H{W - 40}" stroke="{t['signal']}" stroke-opacity=".8" class="risca"/>
-<g class="aparece">
-<text x="40" y="228" class="mono s" font-size="{fs}">$</text>
-{linha}
-<rect x="40" y="250" width="8" height="8" class="s blink"/>
-<text x="56" y="258" class="anno p" fill-opacity=".75">open to talk</text>
-<text x="{W - 40}" y="258" class="anno p" fill-opacity=".45" text-anchor="end">software engineer · computer vision · embedded</text>
-</g>
-"""
-        return css, corpo
-
-    svg("hero", W, H, corpo, "Francisco Borba, software engineer: computer vision and embedded", [MONO, COND])
-
-
-# ── o convite: um botão só, largo ──────────────────────────────
-
-
-def convite():
-    H = 76
+def cartao():
+    H = 380
 
     def corpo(t):
         css = """
+.olhos{animation:pisca 5s steps(1) infinite}
+@keyframes pisca{94%{opacity:0}97%{opacity:1}}
 .seta{animation:seta 2.4s ease-in-out infinite}
 @keyframes seta{50%{transform:translate(4px,-4px)}}
-.brilho{animation:brilho 3.6s ease-in-out infinite}
-@keyframes brilho{0%{transform:translateX(-200px)}60%,100%{transform:translateX(1100px)}}
 """
+        fs, x = 17, 48
+        gosto = ""
+        for g in GOSTO:
+            gosto += f'<rect x="{x}" y="233" width="7" height="7" class="s"/><text x="{x + 16}" y="243" class="mono p" font-size="{fs}">{g}</text>'
+            x += 16 + len(g) * fs * 0.6 + 28
         corpo = f"""
-<defs><linearGradient id="b" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<clipPath id="k"><rect width="{W}" height="{H}"/></clipPath></defs>
-<rect width="{W}" height="{H}" fill="{t['signal']}"/>
-<g clip-path="url(#k)"><rect class="brilho" x="0" y="0" width="160" height="{H}" fill="url(#b)" transform="skewX(-20)"/></g>
-<text x="32" y="{H / 2 + 5}" class="anno" font-size="14" fill="{t['ink']}">open the portfolio</text>
-<text x="{W - 74}" y="{H / 2 + 4}" class="anno" font-size="11" fill="{t['ink']}" fill-opacity=".6" text-anchor="end">projects · timeline · contact</text>
-<text x="{W - 32}" y="{H / 2 + 8}" class="mono seta" font-size="22" fill="{t['ink']}" text-anchor="end">↗</text>
+<defs>{grade(t, "g")}</defs>
+<rect width="{W}" height="{H}" fill="{t['ink']}"/>
+<rect width="{W}" height="{H}" fill="url(#g)"/>
+<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" fill="none" stroke="{t['paper']}" stroke-opacity=".14"/>
+<text x="45" y="116" class="cond p" font-size="88" letter-spacing="-.5">FRANCISCO</text>
+<text x="45" y="192" class="cond" font-size="88" letter-spacing="-.5" fill="none" stroke="{t['paper']}" stroke-width="1.4">BORBA</text>
+{mac(t, 676, 48, 6)}
+{gosto}
+<rect x="48" y="284" width="{W - 96}" height="56" class="s"/>
+<text x="70" y="318" class="mono" font-size="18" fill="{t['ink']}">see what I build</text>
+<text x="{W - 70}" y="319" class="mono seta" font-size="22" fill="{t['ink']}" text-anchor="end">↗</text>
 """
         return css, corpo
 
-    svg("cta", W, H, corpo, "Open the portfolio", [MONO])
+    svg("card", W, H, corpo, "Francisco Borba, developer. Computer vision, AI, retro games and recomps. Open the portfolio.", [MONO, COND])
 
 
 if __name__ == "__main__":
     for velho in SAIDA.glob("*.svg"):
         velho.unlink()
-    hero()
-    convite()
+    cartao()
